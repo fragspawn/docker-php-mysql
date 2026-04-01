@@ -1,0 +1,5 @@
+FROM public.ecr.aws/aws-cli/aws-cli:latest
+
+RUN dnf install -y mariadb114-client-utils \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf

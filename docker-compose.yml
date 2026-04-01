@@ -1,0 +1,52 @@
+name: lamp-stack
+services:
+  db:
+    image: mariadb:12.3-ubi-rc
+    container_name: mysql
+    restart: always
+    environment:
+      MYSQL_DATABASE: ${DB} 
+      MYSQL_USER: ${DBU} 
+      MYSQL_PASSWORD: ${DBP} 
+      MYSQL_ROOT_PASSWORD: ${DBP}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: phpmyadmin
+    environment:
+      PMA_HOST: ${DBH}
+      PMA_USER: ${DBU} 
+      PMA_PASSWORD: ${DBP} 
+      PMA_ARBITRARY: 1
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - 8889:80
+  aws-cli:
+    build:
+      context: .
+      dockerfile: Dockerfile.aws
+    container_name: aws-cli
+    # run with: mysql -u ${MYSQL_USER} -p"${MYSQL_PASSWORD}" -h ${MYSQL_HOST} ${MYSQL_DATABASE} < db.file.sql
+    #command: aws s3 sync s3://$${AWS_S3_BUCKET_NAME} /tmp
+    entrypoint: sleep infinity
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-your_access_key_id}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-your_secret_access_key}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      AWS_S3_BUCKET_NAME: ${AWS_S3_BUCKET_NAME:-bucket-name}
+      MYSQL_HOST: ${DBH}
+      MYSQL_DATABASE: ${DB}
+      MYSQL_USER: ${DBU}
+      MYSQL_PASSWORD: ${DBP}
+
